@@ -10,4 +10,14 @@ def pregunta_11():
         {"a": 122, "b": 49, "c": 91, ...}
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+    from collections import defaultdict
+    from pathlib import Path
+    totals = defaultdict(int)
+    path = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as file:
+        for row in csv.reader(file, delimiter="\t"):
+            for code in row[3].split(","):
+                totals[code] += int(row[1])
+    return dict(sorted(totals.items()))

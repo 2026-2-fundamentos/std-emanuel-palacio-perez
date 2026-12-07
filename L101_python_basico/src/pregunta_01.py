@@ -8,4 +8,9 @@ def pregunta_01():
         214
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as file:
+        return sum(int(row[1]) for row in csv.reader(file, delimiter="\t"))

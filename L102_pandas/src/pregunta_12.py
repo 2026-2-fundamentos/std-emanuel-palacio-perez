@@ -15,4 +15,10 @@ def pregunta_12():
         ...
     """
 
-    raise NotImplementedError
+    import pandas as pd
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "tbl2.tsv"
+    df = pd.read_csv(path, sep="\t")
+    df["text"] = df["c5a"] + ":" + df["c5b"].astype(str)
+    result = (df.groupby("c0", sort=True)["text"].apply(lambda values: ",".join(sorted(values))).reset_index(name="c5"))
+    return result

@@ -8,4 +8,7 @@ def pregunta_02():
         4
     """
 
-    raise NotImplementedError
+    import pandas as pd
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "tbl0.tsv"
+    return pd.read_csv(path, sep="\t").shape[1]

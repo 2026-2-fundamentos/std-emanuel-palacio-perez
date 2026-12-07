@@ -9,4 +9,13 @@ def pregunta_09():
         {"aaa": 13, "bbb": 16, "ccc": 23, ...}
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+    from collections import Counter
+    from pathlib import Path
+    counts = Counter()
+    path = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as file:
+        for row in csv.reader(file, delimiter="\t"):
+            counts.update(pair.split(":")[0] for pair in row[4].split(","))
+    return dict(sorted(counts.items()))

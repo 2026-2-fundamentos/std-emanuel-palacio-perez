@@ -26,4 +26,42 @@ def pregunta_01():
         ...
     """
 
-    raise NotImplementedError
+    import re
+    from pathlib import Path
+    import pandas as pd
+
+    path = Path(__file__).resolve().parents[1] / "data" / "clusters_report.txt"
+    pattern = re.compile(r"^\s*(\d+)\s+(\d+)\s+([\d]+,[\d]+)\s*%\s*(.*)$")
+    rows = []
+    current = None
+
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = pattern.match(line)
+        if match:
+            if current:
+                current["principales_palabras_clave"] = re.sub(r"\s+", " ", " ".join(current["parts"])).strip().rstrip(".")
+                rows.append(current)
+            current = {
+                "cluster": int(match.group(1)),
+                "cantidad_de_palabras_clave": int(match.group(2)),
+                "porcentaje_de_palabras_clave": float(match.group(3).replace(",", ".")),
+                "parts": [match.group(4).strip()],
+            }
+        elif current:
+            stripped = line.strip()
+            if stripped:
+                current["parts"].append(stripped)
+
+    if current:
+        current["principales_palabras_clave"] = re.sub(r"\s+", " ", " ".join(current["parts"])).strip().rstrip(".")
+        rows.append(current)
+
+    return pd.DataFrame([
+        {key: value for key, value in row.items() if key != "parts"}
+        for row in rows
+    ], columns=[
+        "cluster",
+        "cantidad_de_palabras_clave",
+        "porcentaje_de_palabras_clave",
+        "principales_palabras_clave",
+    ])

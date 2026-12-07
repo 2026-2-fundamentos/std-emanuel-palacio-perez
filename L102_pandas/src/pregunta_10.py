@@ -15,4 +15,9 @@ def pregunta_10():
         ...
     """
 
-    raise NotImplementedError
+    import pandas as pd
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "tbl0.tsv"
+    df = pd.read_csv(path, sep="\t")
+    result = df.groupby("c1")["c2"].apply(lambda values: ":".join(str(v) for v in sorted(values)))
+    return result.to_frame(name="c2").sort_index()

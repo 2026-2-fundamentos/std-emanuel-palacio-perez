@@ -15,4 +15,10 @@ def pregunta_13():
         ...
     """
 
-    raise NotImplementedError
+    import pandas as pd
+    from pathlib import Path
+    base = Path(__file__).resolve().parents[1] / "data"
+    tbl0 = pd.read_csv(base / "tbl0.tsv", sep="\t")
+    tbl2 = pd.read_csv(base / "tbl2.tsv", sep="\t")
+    joined = tbl0.merge(tbl2, on="c0")
+    return joined.groupby("c1")["c5b"].sum().sort_index()

@@ -26,4 +26,22 @@ def pregunta_01():
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+    import pandas as pd
+
+    activity_dir = Path(__file__).resolve().parents[1]
+    submission_dir = activity_dir / "submission"
+    submission_dir.mkdir(exist_ok=True)
+
+    for split in ("train", "test"):
+        records = []
+        split_dir = activity_dir / "data" / split
+        for target in ("negative", "neutral", "positive"):
+            target_dir = split_dir / target
+            for file_path in sorted(target_dir.glob("*.txt"), key=lambda path: path.name):
+                phrase = file_path.read_text(encoding="utf-8").strip()
+                records.append({"phrase": phrase, "target": target})
+        pd.DataFrame(records, columns=["phrase", "target"]).to_csv(
+            submission_dir / f"{split}_dataset.csv",
+            index=False,
+        )

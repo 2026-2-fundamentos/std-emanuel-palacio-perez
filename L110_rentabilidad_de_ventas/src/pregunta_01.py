@@ -1,53 +1,84 @@
+﻿from pathlib import Path
+
+import numpy as np
 import pandas as pd
 
 
 def pregunta_01() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """
-    Una cadena de suministros de oficina vende mucho, pero la gerencia
-    sospecha que parte de esas ventas no deja utilidad. El archivo
-    `data/superstore_orders.csv.gz` tiene una fila por línea de pedido, con
-    el número de pedido (`Order ID`), las ventas (`Sales`), la utilidad
-    (`Profit`), el descuento aplicado (`Discount`, como proporción), el
-    segmento del cliente (`Customer Segment`) y la categoría del producto
-    (`Product Category`). Una utilidad negativa significa que la línea se
-    vendió con pérdida.
+    activity_dir = Path(__file__).resolve().parents[1]
+    data = pd.read_csv(
+        activity_dir / "data" / "superstore_orders.csv.gz",
+        sep=";",
+        decimal=",",
+        encoding="latin1",
+    )
 
-    Use estas definiciones:
+    def summarize(frame: pd.DataFrame) -> dict:
+        losses = frame.loc[frame["Profit"] < 0, "Profit"]
+        sales = frame["Sales"].sum()
+        profit = frame["Profit"].sum()
+        return {
+            "lines": len(frame),
+            "sales": sales,
+            "profit": profit,
+            "profit_margin": profit / sales if sales else np.nan,
+            "loss_line_rate": len(losses) / len(frame) if len(frame) else np.nan,
+            "lost_profit": -losses.sum(),
+        }
 
-    - Margen (`profit_margin`): utilidad sobre ventas.
-    - Línea con pérdida: una línea cuya utilidad es negativa.
-    - `loss_line_rate`: la proporción de líneas con pérdida.
-    - `lost_profit`: la suma de las pérdidas de las líneas con pérdida,
-      escrita como número positivo.
-    - Rango de descuento (`discount_band`): `0%` si no hubo descuento,
-      `1%-5%` si fue mayor que 0 y hasta 5 %, `6%-10%` si fue mayor que 5 % y
-      hasta 10 %, y `más de 10%` en otro caso.
+    overall = summarize(data)
+    profitability_summary = pd.DataFrame([{
+        "lines": overall["lines"],
+        "orders": data["Order ID"].nunique(),
+        "sales": overall["sales"],
+        "profit": overall["profit"],
+        "profit_margin": overall["profit_margin"],
+        "loss_lines": int((data["Profit"] < 0).sum()),
+        "loss_line_rate": overall["loss_line_rate"],
+        "lost_profit": overall["lost_profit"],
+    }])
 
-    Genere tres archivos en `submission/`, sin el índice de Pandas y con las
-    columnas en el orden indicado:
+    discount = data["Discount"]
+    data["discount_band"] = np.select(
+        [discount.eq(0), discount.le(0.05), discount.le(0.10)],
+        ["0%", "1%-5%", "6%-10%"],
+        default="m\u00e1s de 10%",
+    )
+    band_order = ["0%", "1%-5%", "6%-10%", "m\u00e1s de 10%"]
+    discount_rows = []
+    for band in band_order:
+        metrics = summarize(data.loc[data["discount_band"] == band])
+        discount_rows.append({"discount_band": band, **metrics})
+    discount_summary = pd.DataFrame(discount_rows)[[
+        "discount_band", "lines", "sales", "profit", "profit_margin",
+        "loss_line_rate", "lost_profit",
+    ]]
 
-    1. `profitability_summary.csv`, con una sola fila: `lines` (cantidad de
-       líneas), `orders` (pedidos distintos), `sales`, `profit`,
-       `profit_margin`, `loss_lines` (cantidad de líneas con pérdida),
-       `loss_line_rate` y `lost_profit`.
+    segment_rows = []
+    for (segment, category), group in data.groupby(
+        ["Customer Segment", "Product Category"], sort=False
+    ):
+        metrics = summarize(group)
+        segment_rows.append({
+            "Customer Segment": segment,
+            "Product Category": category,
+            **metrics,
+        })
+    priority_segments = pd.DataFrame(segment_rows)
+    priority_segments = (
+        priority_segments.loc[priority_segments["lines"] >= 100]
+        .sort_values("lost_profit", ascending=False, kind="stable")
+        .head(5)[[
+            "Customer Segment", "Product Category", "lines", "sales",
+            "profit", "profit_margin", "lost_profit",
+        ]]
+        .reset_index(drop=True)
+    )
 
-    2. `discount_summary.csv`, con una fila por rango de descuento, en el
-       orden en que se definieron arriba: `discount_band`, `lines`, `sales`,
-       `profit`, `profit_margin`, `loss_line_rate` y `lost_profit`.
+    submission_dir = activity_dir / "submission"
+    profitability_summary.to_csv(submission_dir / "profitability_summary.csv", index=False)
+    discount_summary.to_csv(submission_dir / "discount_summary.csv", index=False)
+    priority_segments.to_csv(submission_dir / "priority_segments.csv", index=False)
+    return profitability_summary, discount_summary, priority_segments
 
-    3. `priority_segments.csv`, con los cinco segmentos segmento–categoría
-       que más utilidad pierden: `Customer Segment`, `Product Category`,
-       `lines`, `sales`, `profit`, `profit_margin` y `lost_profit`. Considere
-       solamente segmentos con al menos 100 líneas y ordénelos por
-       `lost_profit` de mayor a menor.
 
-    La función también debe retornar las tres tablas, en el mismo orden.
-
-    Ejemplo del formato de `discount_summary.csv`:
-
-        discount_band,lines,sales,profit,profit_margin,loss_line_rate,...
-        0%,166,170539.05,29472.3789,0.1728,0.488,...
-        ...
-    """
-
-    raise NotImplementedError

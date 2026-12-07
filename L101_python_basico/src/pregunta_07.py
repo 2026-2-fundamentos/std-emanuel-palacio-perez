@@ -11,4 +11,13 @@ def pregunta_07():
         [(0, ["C"]), (1, ["E", "B", "E"]), (2, ["A", "E"]), ...]
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+    from collections import defaultdict
+    from pathlib import Path
+    grouped = defaultdict(list)
+    path = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as file:
+        for row in csv.reader(file, delimiter="\t"):
+            grouped[int(row[1])].append(row[0])
+    return sorted(grouped.items())
